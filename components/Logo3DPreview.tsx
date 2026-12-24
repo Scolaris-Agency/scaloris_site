@@ -41,7 +41,7 @@ export interface Logo3DPreviewProps {
 // scene still gets this dark navy (the glass needs something to refract) and
 // the wrapper fades the canvas edges out with a mask so no rectangle shows.
 const SCENE_BACKGROUND = '#050b1c';
-const EDGE_FADE = 'radial-gradient(closest-side, #000 72%, transparent 100%)';
+const EDGE_FADE = 'radial-gradient(closest-side, #000 86%, transparent 100%)';
 
 function LoadingOverlay() {
   return (
@@ -134,7 +134,7 @@ export function Logo3DPreview({
 
             {/* <Bounds fit clip observe> auto-fits the camera to whatever
                 size the model actually is. */}
-            <Bounds fit clip observe margin={1.3}>
+            <Bounds fit clip observe margin={1.15}>
               <Center>
                 <Model url={modelUrl} />
               </Center>

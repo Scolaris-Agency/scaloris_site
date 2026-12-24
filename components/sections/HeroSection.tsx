@@ -104,7 +104,17 @@ export function HeroSection({ props }: { props: HeroProps }) {
             there on purpose, for performance/battery, not a bug. In 3D mode
             the slot itself is hidden below lg so it doesn't leave an empty
             grid row (and its gap-12) on mobile/tablet. */}
-        <div className={`lg:col-span-5 ${showImage ? "" : "hidden lg:block"}`}>
+        <div
+          className={`relative isolate lg:col-span-5 ${showImage ? "" : "hidden lg:-mr-12 lg:block xl:-mr-24"}`}
+        >
+          {!showImage && (
+            // Soft violet→cyan halo so the glass logo sits in the page
+            // instead of floating on flat black.
+            <div
+              aria-hidden
+              className="pointer-events-none absolute left-1/2 top-1/2 -z-10 aspect-square w-[115%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(124,58,237,0.4)_0%,rgba(34,211,238,0.14)_42%,transparent_70%)] blur-2xl"
+            />
+          )}
           {showImage ? (
             // eslint-disable-next-line @next/next/no-img-element -- CMS-supplied URL, arbitrary remote host
             <img
@@ -113,7 +123,7 @@ export function HeroSection({ props }: { props: HeroProps }) {
               className="h-[420px] w-full rounded-[32px] border border-glass-border object-cover md:h-[520px]"
             />
           ) : (
-            <Logo3DHero className="h-[420px] w-full md:h-[560px]" />
+            <Logo3DHero className="h-[420px] w-full md:h-[560px] lg:h-[560px] xl:h-[600px]" />
           )}
         </div>
       </div>
