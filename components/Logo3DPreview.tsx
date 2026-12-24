@@ -83,9 +83,19 @@ class ModelErrorBoundary extends Component<
 // node hierarchy/transforms stay intact. drei's <MeshTransmissionMaterial>
 // looks fancier but is JSX-driven and would mean flattening the scene graph
 // to reattach it per-mesh — not worth it for how close this already gets.
-function makeGlassMaterial() {
+// `map` = the baked blue→cyan gradient texture from the GLB's own material,
+// kept as the base color so the logo stays gradient-tinted while the rest of
+// the params still make it glass.
+function makeGlassMaterial(map?: THREE.Texture | null) {
   return new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#dce9ff'),
+    map: map ?? null,
+    // Transmission alone shows whatever is behind the logo (often near-black),
+    // which would swallow the gradient — a light emissive pass with the same
+    // texture keeps it visible on any background.
+    emissive: new THREE.Color(map ? '#ffffff' : '#000000'),
+    emissiveMap: map ?? null,
+    emissiveIntensity: 0.6,
+    color: new THREE.Color(map ? '#ffffff' : '#dce9ff'),
     metalness: 0,
     roughness: 0.05,
     transmission: 1,
@@ -99,7 +109,7 @@ function makeGlassMaterial() {
     clearcoatRoughness: 0.05,
     iridescence: 0.3,
     iridescenceIOR: 1.3,
-    attenuationColor: new THREE.Color('#7fb8ff'),
+    attenuationColor: new THREE.Color(map ? '#ffffff' : '#7fb8ff'),
     attenuationDistance: 2.5,
     envMapIntensity: 1.6,
   });
@@ -117,7 +127,8 @@ function Model({ url }: { url: string }) {
     cloned.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
-        mesh.material = makeGlassMaterial();
+        const original = mesh.material as THREE.MeshStandardMaterial;
+        mesh.material = makeGlassMaterial(original.map);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
       }
