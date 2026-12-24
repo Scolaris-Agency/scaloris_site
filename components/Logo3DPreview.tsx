@@ -13,7 +13,6 @@ import {
   OrbitControls,
   useGLTF,
 } from '@react-three/drei';
-import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import * as THREE from 'three';
 
 export interface Logo3DPreviewProps {
@@ -83,35 +82,33 @@ class ModelErrorBoundary extends Component<
 // node hierarchy/transforms stay intact. drei's <MeshTransmissionMaterial>
 // looks fancier but is JSX-driven and would mean flattening the scene graph
 // to reattach it per-mesh — not worth it for how close this already gets.
-// `map` = the baked blue→cyan gradient texture from the GLB's own material,
-// kept as the base color so the logo stays gradient-tinted while the rest of
-// the params still make it glass.
+// `map` = the baked blue→cyan gradient texture from the GLB's own material
+// (when it has one), kept so the logo stays gradient-tinted.
+//
+// See-through glass: transmission only refracts what the WebGL scene itself
+// contains, and the hero canvas is transparent (the page shows behind it), so
+// transmission alone has nothing to refract and the faces render solid. Real
+// alpha blending lets the page show through instead; clearcoat, env
+// reflections and iridescence carry the "glass" look on edges and highlights.
 function makeGlassMaterial(map?: THREE.Texture | null) {
   return new THREE.MeshPhysicalMaterial({
     map: map ?? null,
-    // Transmission alone shows whatever is behind the logo (often near-black),
-    // which would swallow the gradient — a light emissive pass with the same
-    // texture keeps it visible on any background.
+    color: new THREE.Color(map ? '#6e6e6e' : '#dce9ff'),
     emissive: new THREE.Color(map ? '#ffffff' : '#000000'),
     emissiveMap: map ?? null,
-    emissiveIntensity: 0.6,
-    color: new THREE.Color(map ? '#ffffff' : '#dce9ff'),
+    emissiveIntensity: 0.75,
     metalness: 0,
-    roughness: 0.05,
-    transmission: 1,
-    // Thinner + a longer attenuation distance = less internal color
-    // absorption, i.e. more see-through instead of tinted/solid-looking
-    // glass. iridescence pulled back a touch too — less rainbow tinting
-    // reads as clearer.
-    thickness: 0.6,
+    roughness: 0.04,
+    transparent: true,
+    opacity: 0.68,
+    depthWrite: false,
+    side: THREE.DoubleSide,
     ior: 1.5,
     clearcoat: 1,
-    clearcoatRoughness: 0.05,
+    clearcoatRoughness: 0.03,
     iridescence: 0.3,
     iridescenceIOR: 1.3,
-    attenuationColor: new THREE.Color(map ? '#ffffff' : '#7fb8ff'),
-    attenuationDistance: 2.5,
-    envMapIntensity: 1.6,
+    envMapIntensity: 1.2,
   });
 }
 
@@ -209,8 +206,8 @@ export function Logo3DPreview({
 
             {/* Key/fill/rim lights, colored to match, plus two tight, bright
                 point lights close to the surface — these create the sharp
-                specular hot-spots that <Bloom> below blooms into the
-                sparkle highlights from the reference image. */}
+                specular hot-spots on the glass edges (no Bloom pass: on the
+                transparent hero canvas it painted a visible rectangle). */}
             <ambientLight intensity={0.35} />
             <directionalLight position={[5, 8, 5]} intensity={1.2} color="#bcd4ff" castShadow />
             <directionalLight position={[-6, 2, -4]} intensity={0.8} color="#b48bff" />
@@ -241,15 +238,7 @@ export function Logo3DPreview({
           autoRotateSpeed={1.2}
         />
 
-        <EffectComposer>
-          <Bloom
-            mipmapBlur
-            intensity={0.9}
-            luminanceThreshold={0.25}
-            luminanceSmoothing={0.9}
-            radius={0.8}
-          />
-        </EffectComposer>
+        
       </Canvas>
     </div>
   );
